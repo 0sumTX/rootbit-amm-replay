@@ -29,7 +29,7 @@ else
     let quote = narrow(reserve_out * net / denominator)
     require quote > 0 else 6002
     require quote < reserve_out else 6002
-    require quote >= minimum else 6000
+    require quote > minimum else 6000
 
     if tag == 17307000065081790255
         pool.x = reserve_in + amount
