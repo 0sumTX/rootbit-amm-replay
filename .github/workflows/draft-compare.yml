@@ -1,0 +1,124 @@
+name: Draft Compare
+
+on:
+  pull_request:
+    branches: [pilot/draft-compare]
+    paths: [examples/preview-amm.root]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: draft-compare-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      result: ${{ steps.check.outputs.result }}
+      artifact: ${{ steps.check.outputs.artifact-id }}
+      candidate-sha256: ${{ steps.check.outputs.candidate-sha256 }}
+      preview-outcome: ${{ steps.preview.outcome }}
+      preview-url: ${{ steps.preview.outputs.preview-url }}
+      preview-sha256: ${{ steps.preview.outputs.binary-sha256 }}
+      preview-expires: ${{ steps.preview.outputs.expires-at }}
+    env:
+      DRAFT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      DRAFT_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.DRAFT_HEAD_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check published fixtures
+        run: sha256sum -c SHA256SUMS
+
+      - name: Build the original and proposed AMMs
+        run: |
+          set -euo pipefail
+          src=examples/preview-amm.root
+          dir="$RUNNER_TEMP/sample"
+          mkdir "$dir"
+          git show "$DRAFT_BASE_SHA:$src" > "$dir/original.root"
+          cp "$src" "$dir/candidate.root"
+          bash scripts/draft-compare/build-rootbit.sh "$dir/original.root" "$dir/candidate.root"
+
+      - name: Replay the original client
+        id: check
+        uses: ./scripts/draft-compare
+        env:
+          DRAFT_SAMPLE_DIR: ${{ runner.temp }}/sample
+        with:
+          original: ${{ runner.temp }}/sample/original.so
+          candidate: ${{ runner.temp }}/sample/candidate.so
+
+      - name: Check the candidate with Draft Preview offline
+        id: payload
+        env:
+          EXPECTED_SHA256: ${{ steps.check.outputs.candidate-sha256 }}
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from "node:fs";
+          import { checkBinaryHash } from "./actions/draft-preview/lib.mjs";
+          const bytes = readFileSync(process.env.RUNNER_TEMP + "/sample/candidate.so");
+          checkBinaryHash(bytes, process.env.EXPECTED_SHA256);
+          appendFileSync(process.env.GITHUB_OUTPUT, `bytes=${bytes.length}\n`);
+          JS
+
+      - name: Test challenge generation and replay
+        if: ${{ !cancelled() && steps.check.outputs.result != '' }}
+        run: |
+          node --test scripts/draft-compare/challenge.test.mjs actions/draft-preview/lib.test.mjs
+          bash scripts/draft-compare/test-challenge.sh "$RUNNER_TEMP/sample"
+
+      - name: Preview the tested AMM on devnet
+        id: preview
+        if: >-
+          success() && github.head_ref == 'demo/swap-minimum' &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]' &&
+          (steps.check.outputs.result == 'matched' || steps.check.outputs.result == 'advisory')
+        uses: ./actions/draft-preview
+        with:
+          so-path: ${{ runner.temp }}/sample/candidate.so
+          expected-sha256: ${{ steps.check.outputs.candidate-sha256 || 'missing-digest' }}
+          max-bytes: ${{ steps.payload.outputs.bytes }}
+          comment: 'false'
+          github-token: ''
+
+  comment:
+    needs: compare
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Only the base branch can supply code for the write-enabled job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Update the comparison comment
+        if: hashFiles('scripts/draft-compare/comment.mjs') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RESULT: ${{ needs.compare.outputs.result }}
+          ARTIFACT_ID: ${{ needs.compare.outputs.artifact }}
+          CANDIDATE_SHA256: ${{ needs.compare.outputs.candidate-sha256 }}
+          PREVIEW_OUTCOME: ${{ needs.compare.outputs.preview-outcome }}
+          PREVIEW_URL: ${{ needs.compare.outputs.preview-url }}
+          PREVIEW_SHA256: ${{ needs.compare.outputs.preview-sha256 }}
+          PREVIEW_EXPIRES: ${{ needs.compare.outputs.preview-expires }}
+        run: node scripts/draft-compare/comment.mjs

@@ -1,0 +1,6 @@
+target/
+*.so
+.env*
+*.keypair.json
+.draft-lease.json
+.DS_Store

@@ -1,0 +1,57 @@
+name: Check an Anchor AMM migration
+description: Replay seven controls and 100 swaps against the sample Anchor AMM and a compatible build in LiteSVM.
+inputs:
+  original:
+    description: Path to the original Anchor AMM binary.
+    required: true
+  candidate:
+    description: Path to the proposed replacement binary.
+    required: true
+outputs:
+  candidate-sha256:
+    description: SHA-256 of the candidate bytes that passed the replay, including advisory results
+    value: ${{ steps.replay.outputs.candidate-sha256 }}
+  result:
+    description: matched, mismatch, advisory or incomplete
+    value: ${{ steps.replay.outputs.result }}
+  artifact-id:
+    description: GitHub artifact ID of the replay report and any challenge
+    value: ${{ steps.upload.outputs.artifact-id }}
+runs:
+  using: composite
+  steps:
+    - id: replay
+      shell: bash
+      env:
+        ORIGINAL: ${{ inputs.original }}
+        CANDIDATE: ${{ inputs.candidate }}
+      run: |
+        dir="$(mktemp -d "$RUNNER_TEMP/compare.XXXXXXXX")/replay"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        status=0
+        node "$GITHUB_ACTION_PATH/challenge.mjs" "$ORIGINAL" "$CANDIDATE" "$dir" || status=$?
+        if (( status == 0 )); then
+          digest=$(cat "$dir/candidate.sha256")
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "candidate-sha256=$digest" >> "$GITHUB_OUTPUT"
+        fi
+        if [[ -f "$dir/mismatch.md" && -f "$dir/CHALLENGE.md" ]]; then result=mismatch
+        elif (( status != 0 )); then result=incomplete
+        elif [[ -f "$dir/CHALLENGE.md" ]]; then result=advisory
+        else result=matched
+        fi
+        echo "result=$result" >> "$GITHUB_OUTPUT"
+        if [[ -f "$dir/report.md" ]]; then cat "$dir/report.md" >> "$GITHUB_STEP_SUMMARY"; fi
+        exit "$status"
+    - id: upload
+      if: ${{ !cancelled() && steps.replay.outputs.dir != '' && steps.replay.outputs.result != 'incomplete' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: draft-compare-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ steps.replay.outputs.dir }}
+        if-no-files-found: error
+    - if: ${{ !cancelled() && steps.upload.outputs.artifact-url != '' }}
+      shell: bash
+      env:
+        URL: ${{ steps.upload.outputs.artifact-url }}
+      run: printf '\n[Download replay files](%s)\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
