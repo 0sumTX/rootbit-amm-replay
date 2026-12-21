@@ -31,11 +31,12 @@ else
     require quote < reserve_out else 6002
     require quote >= minimum else 6000
 
+    # The fee stays in the pool. Only the quote uses the net input.
     if tag == 17307000065081790255
-        pool.x = reserve_in + net
+        pool.x = reserve_in + amount
         pool.y = reserve_out - quote
     else
-        pool.y = reserve_in + net
+        pool.y = reserve_in + amount
         pool.x = reserve_out - quote
     end
 end

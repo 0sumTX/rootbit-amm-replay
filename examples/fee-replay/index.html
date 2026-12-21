@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Would you merge this swap? · 0tx Draft</title>
+<style>
+:root {color-scheme:dark; --green:#8bf4ba; --red:#ff9283; --dim:#b5baba; --line:#353939; --ink:#f6f7f4; --mono:Menlo,Consolas,monospace}
+* {box-sizing:border-box}
+body {margin:0; background:#070909; color:var(--ink); font:18px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased}
+button,a {color:inherit; font:inherit; -webkit-tap-highlight-color:transparent}
+button {border:0; cursor:pointer; padding:0; background:transparent}
+a {text-underline-offset:.2em; text-decoration-thickness:1px; text-decoration-color:#777}
+:focus-visible {outline:3px solid #91caff; outline-offset:4px}
+main {max-width:960px; margin:auto; padding:clamp(24px,5.3vw,52px) clamp(18px,6vw,60px) 24px}
+header,nav,footer,.actions,.result,.line,.amounts,.values,.proof {display:flex; align-items:center; justify-content:space-between; gap:12px}
+header {font-weight:600; font-size:clamp(20px,3.2vw,30px); letter-spacing:-.04em}
+header span {display:flex; gap:12px; align-items:center}
+header svg {width:1.25em; color:var(--green)}
+header a,footer {color:var(--dim); font:clamp(12px,1.9vw,18px)/1.5 var(--mono); letter-spacing:0}
+nav {margin:clamp(22px,4vw,38px) 0 clamp(24px,4.7vw,46px); gap:8px}
+nav button {flex:1; text-align:left; color:#a5abaa; border-top:3px solid #303535; font-size:clamp(13px,2.4vw,21px); min-height:48px; padding-top:10px}
+nav button[aria-current] {color:var(--ink); border-color:var(--tone); font-weight:600}
+nav button:hover {color:white}
+nav b {margin-right:9px; font: .83em var(--mono); color:#a1a7a6}
+nav button[aria-current] b {color:var(--tone)}
+h1 {margin:0; font-size:clamp(31px,7.45vw,71px); line-height:1.05; letter-spacing:-.058em}
+p {text-wrap:balance; color:#c5cac9; font-size:clamp(18px,3.45vw,32px); line-height:1.3; letter-spacing:-.023em; margin:16px 0 clamp(24px,4vw,38px); min-height:2.6em}
+.panel {padding:clamp(18px,4vw,40px); border:1px solid var(--line); border-radius:18px; background:#131616}
+.line,.label {color:var(--dim); font:clamp(12px,1.95vw,18px)/1.4 var(--mono); text-transform:uppercase; letter-spacing:.045em}
+.line span:last-child {color:var(--tone)}
+.amounts,.values {position:relative; margin:clamp(21px,3.6vw,34px) 0; gap:8px}
+.values div:last-child {color:var(--tone)}
+.values div:last-child,.amounts div:last-child {text-align:right}
+strong {display:block; font-size:clamp(27px,6.65vw,64px); letter-spacing:-.055em; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; white-space:nowrap}
+small {display:block; color:#c2c8c6; font-size:clamp(15px,2.6vw,24px); letter-spacing:-.015em; margin-bottom:5px}
+.arrow {color:#949d99; width:9%; flex:none}
+.result {border-top:1px solid var(--line); padding-top:clamp(14px,2.8vw,26px); justify-content:flex-start; color:var(--tone); font-size:clamp(17px,3.1vw,30px); line-height:1.2; font-weight:600; letter-spacing:-.023em}
+.result i {font:600 .75em/1 Arial,sans-serif; display:grid; width:1.55em; height:1.55em; flex:none; place-items:center; border:2px solid currentColor; border-radius:100%}
+.actions {margin-top:clamp(20px,4vw,38px); gap:20px; flex-wrap:wrap}
+.actions a,.actions button {font-size:clamp(16px,2.5vw,24px); letter-spacing:-.025em}
+.actions button, main.done .actions a {background:var(--ink); color:#060909; border-radius:50px; padding:.64em 1.1em; font-weight:600}
+.actions button:hover, main.done .actions a:hover {background:#ccf9df}
+main.done .actions a {order:-1; text-decoration:none}
+main.done .actions button {background:transparent; color:var(--ink); font-weight:400; text-decoration:underline; text-underline-offset:.2em}
+.actions a {padding:.4em 0}
+footer {margin-top:clamp(22px,4.3vw,42px); font-size:clamp(12px,1.8vw,16px); flex-wrap:wrap; gap:5px}
+.proof {margin-top:20px; gap:18px; flex-wrap:wrap; font-size:clamp(14px,2vw,18px); color:var(--dim)}
+.ticks {display:grid; grid-template-columns:repeat(25,1fr); gap:5px; margin:clamp(20px,3.9vw,38px) 0}
+.ticks i {background:var(--green); height:clamp(6px,1.3vw,13px); border-radius:2px}
+[hidden] {display:none!important}
+@media(max-width:600px) {
+  nav b {display:none}
+  nav {margin:22px 0 20px; gap:6px}
+  nav button {padding:0; min-height:44px; font-size:clamp(13px,3.65vw,17px)}
+  .actions {gap:10px}
+  .actions button {width:100%; min-height:48px}
+  .actions a {width:100%; text-align:center; padding:12px 0}
+  .line {letter-spacing:0}
+  .values strong {font-size:clamp(23px,6.9vw,42px)}
+  .amounts strong {font-size:clamp(25px,7.8vw,48px)}
+  p {min-height:0}
+  .ticks {gap:3px}
+  footer,.proof {justify-content:center; text-align:center; column-gap:14px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  article:not([hidden]) {animation:enter .22s ease-out}
+  @keyframes enter {from {opacity:.25; transform:translateY(5px)}}
+}
+</style>
+<main style="--tone:var(--green)">
+  <header>
+    <span><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 15 29 4 22 28 15 19zM15 19l14-15" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>0tx / Draft</span>
+    <a href="https://github.com/0sumTX/rootbit-crust-amm-replay/pull/3">Demo PR #3 ↗</a>
+  </header>
+  <nav aria-label="Replay steps">
+    <button aria-current="step"><b>01</b>Swap</button>
+    <button><b>02</b>Compare</button>
+    <button><b>03</b>Fix</button>
+    <button><b>04</b>Preview</button>
+  </nav>
+  <div aria-live="polite" aria-atomic="true">
+    <article>
+      <h1>Would you merge this?</h1>
+      <p>The swap succeeded. The trader got exactly what they were quoted.</p>
+      <div class="panel">
+        <div class="line"><span>Trader receipt</span><span>Success</span></div>
+        <div class="amounts">
+          <div><small>Paid</small><strong>1,000 X</strong></div>
+          <svg class="arrow" viewBox="0 0 70 40" fill="none" aria-hidden="true"><path d="M4 20h60M46 3l18 17-18 17" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><small>Received</small><strong>995 Y</strong></div>
+        </div>
+        <div class="result"><i aria-hidden="true">✓</i> Quoted 995 Y. Received 995 Y.</div>
+      </div>
+    </article>
+    <article hidden>
+      <h1>Draft Compare caught it.</h1>
+      <p>The pool started at 500,000 X. The trader paid 1,000 X. The pool recorded only 997 X.</p>
+      <div class="panel">
+        <div class="line"><span>Pool balance</span><span>Failed</span></div>
+        <div class="values">
+          <div><small>Expected balance</small><strong>501,000 X</strong></div>
+          <div><small>Actual balance</small><strong>500,997 X</strong></div>
+        </div>
+        <div class="result"><i aria-hidden="true">×</i> The pool is missing its 3 X fee</div>
+      </div>
+    </article>
+    <article hidden>
+      <h1>The pool keeps its fee.</h1>
+      <p>The fixed program still uses 997 X for the quote. It adds all 1,000 X to the pool.</p>
+      <div class="panel">
+        <div class="line"><span>Pool balance</span><span>Passed</span></div>
+        <div class="values">
+          <div><small>Expected balance</small><strong>501,000 X</strong></div>
+          <div><small>Actual balance</small><strong>501,000 X</strong></div>
+        </div>
+        <div class="result"><i aria-hidden="true">✓</i> Trader got 995 Y. Pool kept 3 X.</div>
+      </div>
+    </article>
+    <article hidden>
+      <h1>100 swaps matched.</h1>
+      <p>Draft Compare checked every balance. Draft Preview deployed the tested code to Solana devnet.</p>
+      <div class="panel">
+        <div class="line"><span>Swap replay</span><span>100 / 100 passed</span></div>
+        <div class="ticks" aria-hidden="true"></div>
+        <div class="result"><i aria-hidden="true">✓</i> Deployed code matches the tested build</div>
+      </div>
+      <div class="proof"><a href="https://0tx.io/draft/v1/programs/AyoVvRdWhEx8PJckteaEo9XxhxvHhku4S54negi3AuDx/verify">Verify the build ↗</a><span>Preview expires Dec 28, 2026 at 20:27 UTC</span></div>
+    </article>
+  </div>
+  <div class="actions">
+    <button id="next">Check the pool →</button>
+    <a id="source" href="https://github.com/0sumTX/rootbit-crust-amm-replay/pull/3">View pull request ↗</a>
+  </div>
+  <footer><span>Recorded demo · Virtual balances</span><span>0tx.io/draft</span></footer>
+</main>
+<script>
+const tabs = [...document.querySelectorAll("nav button")];
+const screens = [...document.querySelectorAll("article")];
+const next = document.querySelector("#next");
+const source = document.querySelector("#source");
+const steps = [
+  ["Check the pool →", "View pull request ↗", "https://github.com/0sumTX/rootbit-crust-amm-replay/pull/3"],
+  ["Replay the fix →", "See the failed check ↗", "https://github.com/0sumTX/rootbit-crust-amm-replay/pull/3#issuecomment-7925599663"],
+  ["See the tested build →", "Read the two-line fix ↗", "https://github.com/0sumTX/rootbit-crust-amm-replay/commit/f27af77d516a519ea1b82b333da447ac1fb234d7"],
+  ["Start over ↺", "View devnet preview ↗", "https://0tx.io/draft/p/AyoVvRdWhEx8PJckteaEo9XxhxvHhku4S54negi3AuDx"]
+];
+let current = 0;
+function show(index) {
+  current = index;
+  for (const [i,tab] of tabs.entries()) {
+    if (i === index) tab.setAttribute("aria-current","step");
+    else tab.removeAttribute("aria-current");
+    screens[i].hidden = i !== index;
+  }
+  document.querySelector("main").classList.toggle("done",index === 3);
+  document.querySelector("main").style.setProperty("--tone",index === 1 ? "var(--red)" : "var(--green)");
+  [next.textContent,source.textContent,source.href] = steps[index];
+}
+document.querySelector(".ticks").innerHTML = "<i></i>".repeat(100);
+tabs.forEach((tab,i) => tab.addEventListener("click",()=>show(i)));
+next.addEventListener("click",()=>show((current+1)%steps.length));
+</script>
+</html>
