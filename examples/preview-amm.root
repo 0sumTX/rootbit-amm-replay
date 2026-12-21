@@ -29,6 +29,7 @@ else
     let quote = narrow(reserve_out * net / denominator)
     require quote > 0 else 6002
     require quote < reserve_out else 6002
+    # Minimum is inclusive. A 995 quote must satisfy a 995 minimum.
     require quote > minimum else 6000
 
     if tag == 17307000065081790255
