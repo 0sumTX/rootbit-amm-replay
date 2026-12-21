@@ -1,19 +1,18 @@
 name: Draft Compare
 
-on:
-  push:
-    branches: [demo/swap-minimum]
+on: pull_request
 
 permissions:
   contents: read
   pull-requests: read
 
 concurrency:
-  group: draft-compare-pilot
+  group: draft-compare-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   compare:
+    if: github.event.pull_request.number == 3 && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
@@ -27,7 +26,7 @@ jobs:
     env:
       # The pilot base has a fee bug. Use the unchanged published client as the reference.
       DRAFT_BASE_SHA: e3e333bce30a9893166911a1567d507a36581549
-      DRAFT_HEAD_SHA: ${{ github.sha }}
+      DRAFT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,11 +35,16 @@ jobs:
           persist-credentials: false
 
       - name: Confirm the open pilot PR and its current head
+        id: pilot
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/3" --jq '[.state,.base.ref,.head.repo.full_name,.head.sha] | join(" ")')
-          test "$pr" = "open pilot/draft-compare $GITHUB_REPOSITORY $GITHUB_SHA"
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/3")
+          jq -e --arg sha "$DRAFT_HEAD_SHA" '.state == "open" and .base.ref == "pilot/draft-compare" and .head.sha == $sha' <<< "$pr" >/dev/null
+          # Clear the request in the PR description after this single preview.
+          if jq -e '.body | contains("<!-- draft-preview-request -->")' <<< "$pr" >/dev/null; then
+            echo "preview=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check published fixtures
         run: sha256sum -c SHA256SUMS
@@ -87,6 +91,7 @@ jobs:
         id: preview
         if: >-
           success() && github.repository == '0sumTX/rootbit-crust-amm-replay' &&
+          steps.pilot.outputs.preview == 'true' &&
           (steps.check.outputs.result == 'matched' || steps.check.outputs.result == 'advisory')
         uses: ./actions/draft-preview
         with:
@@ -115,7 +120,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: "3"
-          HEAD_SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RESULT: ${{ needs.compare.outputs.result }}
           ARTIFACT_ID: ${{ needs.compare.outputs.artifact }}
           CANDIDATE_SHA256: ${{ needs.compare.outputs.candidate-sha256 }}
