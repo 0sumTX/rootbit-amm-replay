@@ -1,0 +1,15 @@
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -169,4 +169,12 @@
+         start,
+         None,
+     )?;
++    // Keep the 995 boundary controls fixed. Only the measured pool changes.
++    let reserve = env::var("DRAFT_REPLAY_RESERVE")
++        .ok()
++        .and_then(|s| s.parse::<u64>().ok())
++        .filter(|n| (500_000..=5_000_000_000_000).contains(n))
++        .ok_or("set DRAFT_REPLAY_RESERVE to a tested starting balance")?;
++    let start = [5_000_000_000, reserve];
++    let initialize = [init, start[0], start[1]];
+     check("fresh init", initialize, None, start, Some(&empty))?;

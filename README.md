@@ -1,12 +1,35 @@
-# One AMM. Two winners.
+# Rootbit and Crust on the same Solana AMM
 
-At 500,000 units per side, **Crust used less compute on all 100 swaps**. At 50 billion per side, **Rootbit used less on all 100**. At 5 billion, Rootbit won 63 and Crust won 37. The same five builds matched the pool balances after every trade.
+**Crust #124 used fewer compute units on 773 swaps, tied on 29 and lost none** against the default Rootbit 3.5 candidate. Both builds passed seven controls and matched the expected pool account after all 802 swaps. Rootbit produced the smaller program at 2,392 bytes versus 4,744.
 
-[Watch the 21-second replay](results/rootbit-amm.mp4) · [All 800 swaps](results/pool-sizes.csv) · [Results by pool size and reproduction steps](results/measurements.md#eight-starting-pool-sizes)
+[Reproduce the December 21 rerun](results/crust-124/README.md) · [All 802 swaps](results/crust-124/swaps.csv) · [Summary CSV](results/crust-124/summary.csv) · [Request #1](https://github.com/0sumTX/rootbit-crust-amm-replay/issues/1)
 
-![Mean compute per swap at 500K and 50B base units per side. Crust used 109.5 and 206.81 CU. Rootbit used 121 and 176.25 CU.](results/rootbit-amm.png)
+## Mean compute units per swap
 
-The video shows three of eight tested sizes. We reset the seed for each size. Trade amounts depend on the current reserves, so the inputs match across builds within a pool size and change across sizes. These local LiteSVM results cover a virtual pool with no token transfers.
+Each row covers 100 swaps at the given starting balance on **each** side. Lower CU wins. The last column counts individual swaps from Crust's perspective.
+
+| Starting balance | [Rootbit 3.5](https://github.com/SrMessiSOL/rootbit/tree/ac9dcdf0facb841a473feef3faf90034e85771ff) | [Crust #124](https://github.com/Solizardking/Crust/pull/124) | Wins / ties / losses |
+| ---: | ---: | ---: | ---: |
+| 500K | 121.00 | 73.00 | 100 / 0 / 0 |
+| 5M | 121.00 | 73.00 | 100 / 0 / 0 |
+| 50M | 121.00 | 73.00 | 100 / 0 / 0 |
+| 500M | 121.00 | 73.00 | 100 / 0 / 0 |
+| 5B | 121.00 | 78.04 | 100 / 0 / 0 |
+| 50B | 176.25 | 158.35 | 100 / 0 / 0 |
+| 500B | 179.37 | 171.01 | 91 / 9 / 0 |
+| 5T | 180.16 | 173.95 | 80 / 20 / 0 |
+
+Two additional swaps test the 32-bit boundary. With X at 5 billion, increasing Y from 4,294,967,295 to 4,294,967,296 moved Crust from 72 to 80 CU. Rootbit used 118 CU in both cases.
+
+At 50B, the same AMM source averaged 206.81 CU with Crust #112, 175.27 with #117 and **158.35 with #124**. On the 12 swaps where #117 had its largest losses, #124 averaged **168.25 CU** against Rootbit’s 180.
+
+The client uses virtual reserves in LiteSVM. Seed 42 restarts at each size. Both programs receive the same trades within a run. Trade amounts change with the reserves. These measurements cover the selected inputs and exclude token transfers.
+
+## Original five-way benchmark · Crust #112
+
+The original chart and video show the earlier build where Rootbit won all 100 swaps at 50B.
+
+[Chart](results/rootbit-amm.png) · [21-second video](results/rootbit-amm.mp4) · [800 swaps](results/pool-sizes.csv) · [Five-way measurements](results/measurements.md#eight-starting-pool-sizes)
 
 ## Original 500,000-unit replay
 
@@ -22,7 +45,7 @@ Run `./demo.sh` from the directory containing this file. The demo builds three v
 
 ## Five implementations, one Anchor client
 
-The original Anchor client sends a 24-byte instruction to the same program address in each local VM. All four ports matched the full Anchor pool after every swap and passed seven controls. At the original 500,000 units per side, Crust used 11 fewer CU on each Y-to-X swap and 12 fewer on each X-to-Y swap than Rootbit, averaging **9.5% fewer CU**. Rootbit had the smallest binary.
+The original Anchor client sends a 24-byte instruction to the same program address in each local VM. All four ports matched the full Anchor pool after every swap and passed seven controls. At the original 500,000 units per side, Crust #112 used 11 fewer CU on each Y-to-X swap and 12 fewer on each X-to-Y swap than Rootbit, averaging **9.5% fewer CU**. Rootbit had the smallest binary.
 
 | Implementation | Mean CU per swap | P95 CU | Max CU | Program bytes |
 | --- | ---: | ---: | ---: | ---: |
@@ -44,7 +67,7 @@ This local LiteSVM 0.13.1 workload measures an evolving virtual pool. Dispatch, 
 
 ### Reproduce the Crust row
 
-Crust is a separate build. The replay package contains our measurements and omits the Crust compiler, patch and binary. With an authorized checkout of [`f99701b`](https://github.com/Solizardking/Crust/tree/f99701beb8851fcf836fd1aeac731a1d006bea10), set `CRUST_DIR` to its path. After the four-way run, use the same Anchor binary and runner. We used Python 3.11.11 for Crust.
+This section reproduces Crust #112. For #124 use the [rerun instructions](results/crust-124/README.md). The replay package contains our measurements and omits the Crust compiler, patch and binary. With an authorized checkout of [`f99701b`](https://github.com/Solizardking/Crust/tree/f99701beb8851fcf836fd1aeac731a1d006bea10), set `CRUST_DIR` to its path. After the four-way run, use the same Anchor binary and runner. We used Python 3.11.11 for Crust.
 
 ```sh
 set -e
@@ -84,11 +107,11 @@ cargo run --locked -- anchor target/amm/anchor.so target/amm/anchor-rattle.so
 
 ## Use a check in GitHub Actions
 
-Check this folder into the repository as `rootbit-amm-replay/`. After checkout, build both versions of the sample AMM. Add this local action before the deploy step in the same job. Paths are relative to the repo root. The runner needs Rust and Cargo. It uses no wallet, API key or devnet rent.
+Check this folder into the repository as `rootbit-crust-amm-replay/`. After checkout, build both versions of the sample AMM. Add this local action before the deploy step in the same job. Paths are relative to the repo root. The runner needs Rust and Cargo. It uses no wallet, API key or devnet rent.
 
 ```yaml
 - name: Check the existing swap client
-  uses: ./rootbit-amm-replay
+  uses: ./rootbit-crust-amm-replay
   with:
     original: original.so
     candidate: candidate.so

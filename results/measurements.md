@@ -1,4 +1,6 @@
-## Draft · Local AMM replay
+# Original five-way replay · Crust #112
+
+For the December 21 follow-up, see [Crust #124 and Rootbit 3.5](crust-124/README.md).
 
 Anchor client, virtual reserves, successful swap logging disabled. Each port starts from the same pool.
 Rootbit v3.5 candidate (ac9dcdf), default build. Crust [PR #112](https://github.com/Solizardking/Crust/pull/112) (f99701b), compiled from source. LiteSVM 0.13.1.
