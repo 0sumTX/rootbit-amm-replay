@@ -1,6 +1,16 @@
-# One AMM. Five implementations. 100 swaps.
+# One AMM. Two winners.
 
-See the [chart](results/rootbit-amm.png), [measurements and binary hashes](results/measurements.md) and raw CSVs for [Crust](results/crust.csv), [Rootbit](results/rootbit.csv), [Rattle](results/rattle.csv) and [Pinocchio](results/pinocchio.csv). Each CSV includes the Anchor baseline.
+At 500,000 units per side, **Crust used less compute on all 100 swaps**. At 50 billion per side, **Rootbit used less on all 100**. At 5 billion, Rootbit won 63 and Crust won 37. The same five builds matched the pool balances after every trade.
+
+[Watch the 21-second replay](results/rootbit-amm.mp4) · [All 800 swaps](results/pool-sizes.csv) · [Results by pool size and reproduction steps](results/measurements.md#eight-starting-pool-sizes)
+
+![Mean compute per swap at 500K and 50B base units per side. Crust used 109.5 and 206.81 CU. Rootbit used 121 and 176.25 CU.](results/rootbit-amm.png)
+
+The video shows three of eight tested sizes. We reset the seed for each size. Trade amounts depend on the current reserves, so the inputs match across builds within a pool size and change across sizes. These local LiteSVM results cover a virtual pool with no token transfers.
+
+## Original 500,000-unit replay
+
+See the [measurements and binary hashes](results/measurements.md) and raw CSVs for [Crust](results/crust.csv), [Rootbit](results/rootbit.csv), [Rattle](results/rattle.csv) and [Pinocchio](results/pinocchio.csv). Each CSV includes the Anchor baseline.
 
 [Build and replay four implementations](#five-implementations-one-anchor-client), then [check Crust with the same runner](#reproduce-the-crust-row). The four CSVs share the same first seven columns. Run `shasum -a 256 -c SHA256SUMS` from this directory to check the packaged files.
 
@@ -12,7 +22,7 @@ Run `./demo.sh` from the directory containing this file. The demo builds three v
 
 ## Five implementations, one Anchor client
 
-The original Anchor client sends a 24-byte instruction to the same program address in each local VM. All four ports matched the full Anchor pool after every swap and passed seven controls. Crust used 11 fewer CU on each Y-to-X swap and 12 fewer on each X-to-Y swap than Rootbit, averaging **9.5% fewer CU**. Rootbit had the smallest binary.
+The original Anchor client sends a 24-byte instruction to the same program address in each local VM. All four ports matched the full Anchor pool after every swap and passed seven controls. At the original 500,000 units per side, Crust used 11 fewer CU on each Y-to-X swap and 12 fewer on each X-to-Y swap than Rootbit, averaging **9.5% fewer CU**. Rootbit had the smallest binary.
 
 | Implementation | Mean CU per swap | P95 CU | Max CU | Program bytes |
 | --- | ---: | ---: | ---: | ---: |
