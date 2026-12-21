@@ -1,0 +1,42 @@
+# Local replay only. Match Anchor's init, swap_x_for_y, swap_y_for_x and Pool tags.
+program anchor_amm
+input tag:u64 amount:u64 minimum:u64
+account pool mut owned kind:u64 x:u64 y:u64
+
+if tag == 7219264073434610652
+    # The two init arguments are the starting reserves.
+    require pool.kind == 0 else 2013
+    require amount > 0 else 6001
+    require minimum > 0 else 6001
+    pool.kind = 13577703138238765809
+    pool.x = amount
+    pool.y = minimum
+else
+    require pool.kind == 13577703138238765809
+    var reserve_in = pool.x
+    var reserve_out = pool.y
+    if tag != 17307000065081790255
+        require tag == 1376161705249209404
+        reserve_in = pool.y
+        reserve_out = pool.x
+    end
+
+    require amount > 0 else 6001
+    let fee = amount / 1000 * 3 + (amount % 1000) * 3 / 1000
+    let net = amount - fee
+    let denominator = reserve_in + net
+    # Multiply at u128 width before flooring the division.
+    let quote = narrow(reserve_out * net / denominator)
+    require quote > 0 else 6002
+    require quote < reserve_out else 6002
+    require quote >= minimum else 6000
+
+    if tag == 17307000065081790255
+        pool.x = reserve_in + amount
+        pool.y = reserve_out - quote
+    else
+        pool.y = reserve_in + amount
+        pool.x = reserve_out - quote
+    end
+end
+accept

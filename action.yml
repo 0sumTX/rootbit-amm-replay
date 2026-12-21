@@ -1,0 +1,20 @@
+name: Check an Anchor AMM migration
+description: Replay seven controls and 100 swaps against the sample Anchor AMM and a compatible build in LiteSVM.
+inputs:
+  original:
+    description: Path to the original Anchor AMM binary.
+    required: true
+  candidate:
+    description: Path to the proposed replacement binary.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ORIGINAL: ${{ inputs.original }}
+        CANDIDATE: ${{ inputs.candidate }}
+      run: |
+        set -eo pipefail
+        cargo run --quiet --locked --manifest-path "$GITHUB_ACTION_PATH/Cargo.toml" -- \
+          anchor "$ORIGINAL" "$CANDIDATE" | tee -a "$GITHUB_STEP_SUMMARY"

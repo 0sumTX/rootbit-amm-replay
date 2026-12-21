@@ -1,0 +1,46 @@
+--- a/examples/amm.rt
++++ b/examples/amm.rt
+@@ -5 +5 @@
+-//! an initialized flag, then reserve X and reserve Y (u64 each). Reserves are
++//! an Anchor Pool discriminator, then reserve X and reserve Y (u64 each). Reserves are
+@@ -8,4 +8,4 @@
+-//! Instruction data is three little-endian u64s: tag, a, b.
+-//!   tag 0  init(reserve_x = a, reserve_y = b)
+-//!   tag 1  swap X for Y: pay a of X, get at least b of Y
+-//!   tag 2  swap Y for X: pay a of Y, get at least b of X
++//! Keep the Anchor client instruction tags and Pool discriminator.
++//!   init(reserve_x = a, reserve_y = b)
++//!   swap X for Y: pay a of X, get at least b of Y
++//!   swap Y for X: pay a of Y, get at least b of X
+@@ -16,0 +17,6 @@
++// First eight SHA-256 bytes of global:<instruction> and account:Pool, little endian.
++const INIT: u64 = 7219264073434610652;
++const SWAP_X: u64 = 17307000065081790255;
++const SWAP_Y: u64 = 1376161705249209404;
++const POOL: u64 = 13577703138238765809;
++
+@@ -19 +25 @@
+-const ALREADY_INITIALIZED: u64 = 3;
++const ALREADY_INITIALIZED: u64 = 2013;
+@@ -21,3 +27,3 @@
+-const SLIPPAGE: u64 = 5;
+-const ZERO_AMOUNT: u64 = 6;
+-const NO_LIQUIDITY: u64 = 7;
++const SLIPPAGE: u64 = 6000;
++const ZERO_AMOUNT: u64 = 6001;
++const NO_LIQUIDITY: u64 = 6002;
+@@ -135 +141 @@
+-    if tag == 0 {
++    if tag == INIT {
+@@ -144 +150 @@
+-        store_u64(pool + INITIALIZED, 1);
++        store_u64(pool + INITIALIZED, POOL);
+@@ -149 +155 @@
+-    if !initialized {
++    if load_u64(pool + INITIALIZED) != POOL {
+@@ -152 +158 @@
+-    if tag == 1 {
++    if tag == SWAP_X {
+@@ -155 +161 @@
+-    if tag == 2 {
++    if tag == SWAP_Y {

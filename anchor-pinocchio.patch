@@ -1,0 +1,31 @@
+--- a/benchmarks/programs/pinocchio/amm/src/lib.rs
++++ b/benchmarks/programs/pinocchio/amm/src/lib.rs
+@@ -22,0 +23,4 @@
++const INIT: u64 = u64::from_le_bytes([220, 59, 207, 236, 108, 250, 47, 100]);
++const SWAP_X: u64 = u64::from_le_bytes([47, 207, 220, 222, 220, 208, 46, 240]);
++const SWAP_Y: u64 = u64::from_le_bytes([60, 252, 223, 154, 199, 27, 25, 19]);
++const POOL: u64 = u64::from_le_bytes([241, 154, 109, 4, 17, 177, 109, 188]);
+@@ -25 +29 @@
+-const ALREADY_INITIALIZED: u32 = 3;
++const ALREADY_INITIALIZED: u32 = 2013;
+@@ -27,3 +31,3 @@
+-const SLIPPAGE: u32 = 5;
+-const ZERO_AMOUNT: u32 = 6;
+-const NO_LIQUIDITY: u32 = 7;
++const SLIPPAGE: u32 = 6000;
++const ZERO_AMOUNT: u32 = 6001;
++const NO_LIQUIDITY: u32 = 6002;
+@@ -57 +61 @@
+-    if tag == 0 {
++    if tag == INIT {
+@@ -66 +70 @@
+-        d[0..8].copy_from_slice(&1u64.to_le_bytes());
++        d[0..8].copy_from_slice(&POOL.to_le_bytes());
+@@ -71 +75 @@
+-    if !initialized {
++    if word(&d, 0) != POOL {
+@@ -75,2 +79,2 @@
+-        1 => (8, 16),
+-        2 => (16, 8),
++        SWAP_X => (8, 16),
++        SWAP_Y => (16, 8),
