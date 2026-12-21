@@ -53,7 +53,7 @@ function run([original, candidate, output, ...extra]) {
   if (fixed) assert.equal(originalHash, fixed.originalHash, "Use the original build from this challenge");
   const { DRAFT_BASE_SHA: base, DRAFT_HEAD_SHA: head } = process.env;
   const revisions = base && head && [base, head].every(s => /^[0-9a-f]{40}$/.test(s))
-    ? `\n\nBase \`${base}\` · Head \`${head}\`` : "";
+    ? `\n\nReference \`${base}\` · Head \`${head}\`` : "";
   mkdirSync(dir);
   const result = spawnSync("cargo", [
     "run", "--quiet", "--locked", "--manifest-path", join(here, "Cargo.toml"),

@@ -1,15 +1,15 @@
 name: Draft Compare
 
 on:
-  pull_request:
-    branches: [pilot/draft-compare]
-    paths: [examples/preview-amm.root]
+  push:
+    branches: [demo/swap-minimum]
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
-  group: draft-compare-${{ github.event.pull_request.number || github.ref }}
+  group: draft-compare-pilot
   cancel-in-progress: true
 
 jobs:
@@ -25,14 +25,22 @@ jobs:
       preview-sha256: ${{ steps.preview.outputs.binary-sha256 }}
       preview-expires: ${{ steps.preview.outputs.expires-at }}
     env:
-      DRAFT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      DRAFT_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      # The pilot base has a fee bug. Use the unchanged published client as the reference.
+      DRAFT_BASE_SHA: e3e333bce30a9893166911a1567d507a36581549
+      DRAFT_HEAD_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.DRAFT_HEAD_SHA }}
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Confirm the open pilot PR and its current head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/3" --jq '[.state,.base.ref,.head.repo.full_name,.head.sha] | join(" ")')
+          test "$pr" = "open pilot/draft-compare $GITHUB_REPOSITORY $GITHUB_SHA"
 
       - name: Check published fixtures
         run: sha256sum -c SHA256SUMS
@@ -43,7 +51,7 @@ jobs:
           src=examples/preview-amm.root
           dir="$RUNNER_TEMP/sample"
           mkdir "$dir"
-          git show "$DRAFT_BASE_SHA:$src" > "$dir/original.root"
+          git show "$DRAFT_BASE_SHA:anchor-rootbit.root" > "$dir/original.root"
           cp "$src" "$dir/candidate.root"
           bash scripts/draft-compare/build-rootbit.sh "$dir/original.root" "$dir/candidate.root"
 
@@ -78,10 +86,7 @@ jobs:
       - name: Preview the tested AMM on devnet
         id: preview
         if: >-
-          success() && github.head_ref == 'demo/swap-minimum' &&
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.user.login != 'dependabot[bot]' &&
+          success() && github.repository == '0sumTX/rootbit-crust-amm-replay' &&
           (steps.check.outputs.result == 'matched' || steps.check.outputs.result == 'advisory')
         uses: ./actions/draft-preview
         with:
@@ -93,10 +98,7 @@ jobs:
 
   comment:
     needs: compare
-    if: >-
-      !cancelled() && github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+    if: ${{ !cancelled() && needs.compare.outputs.result != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -106,14 +108,14 @@ jobs:
       # Only the base branch can supply code for the write-enabled job.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: pilot/draft-compare
           persist-credentials: false
       - name: Update the comparison comment
         if: hashFiles('scripts/draft-compare/comment.mjs') != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: "3"
+          HEAD_SHA: ${{ github.sha }}
           RESULT: ${{ needs.compare.outputs.result }}
           ARTIFACT_ID: ${{ needs.compare.outputs.artifact }}
           CANDIDATE_SHA256: ${{ needs.compare.outputs.candidate-sha256 }}
